@@ -267,6 +267,33 @@
     .status.dirty { color: var(--warn); }
     .status.ready { color: var(--accent-dark); }
 
+    .progress-wrap {
+      width: min(360px, 100%);
+      height: 10px;
+      border: 1px solid #bcd2ee;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #eef4ff;
+      display: none;
+      position: relative;
+    }
+
+    .progress-wrap.active { display: block; }
+
+    .progress-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 38%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #58c400, #94e94a, #58c400);
+      animation: loadingSlide 1.05s ease-in-out infinite;
+    }
+
+    @keyframes loadingSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(285%); }
+    }
+
     @media (max-width: 980px) {
       .grid-3, .grid-4, .cards { grid-template-columns: 1fr 1fr; }
     }
@@ -298,6 +325,7 @@
           <button id="sampleBtn">예시 채우기</button>
           <button id="clearTalentsBtn">보유 소양 초기화</button>
           <span id="calcStatus" class="status ready">계산 완료</span>
+          <div id="calcProgress" class="progress-wrap" aria-hidden="true"><div class="progress-bar"></div></div>
         </div>
       </div>
       <div class="grid-4">
@@ -320,8 +348,8 @@
         <div class="field">
           <label for="pickMode">훈련 선택 기준</label>
           <select id="pickMode">
-            <option value="globalTop100" selected>전체 보드 상위 100개 평균</option>
-            <option value="boardTop3">보드별 상위 3개 평균</option>
+            <option value="globalTop100">전체 보드 상위 100개 평균</option>
+            <option value="boardTop3" selected>보드별 상위 3개 평균</option>
             <option value="boardBest">보드별 상위 1개 평균</option>
             <option value="average">5개 훈련 단순 평균</option>
             <option value="globalTop10">전체 보드 상위 10개 평균</option>
@@ -1045,9 +1073,17 @@
       markClean();
     }
 
+    function setProgress(active) {
+      const progress = $("calcProgress");
+      if (!progress) return;
+      progress.classList.toggle("active", active);
+      progress.setAttribute("aria-hidden", active ? "false" : "true");
+    }
+
     function markDirty() {
       const status = $("calcStatus");
       if (!status) return;
+      setProgress(false);
       status.textContent = "입력 변경됨 - 계산하기를 눌러 갱신";
       status.classList.add("dirty");
       status.classList.remove("ready");
@@ -1056,6 +1092,7 @@
     function markClean() {
       const status = $("calcStatus");
       if (!status) return;
+      setProgress(false);
       status.textContent = "계산 완료";
       status.classList.add("ready");
       status.classList.remove("dirty");
@@ -1065,28 +1102,31 @@
       const status = $("calcStatus");
       const button = $("calculateBtn");
       if (status) {
-        status.textContent = "계산 중...";
+        status.textContent = "계산 중... 배치 경우의 수와 소양 후보를 계산하고 있습니다.";
         status.classList.remove("ready", "dirty");
       }
+      setProgress(true);
       if (button) button.disabled = true;
       requestAnimationFrame(() => {
-        render();
-        if (button) button.disabled = false;
+        setTimeout(() => {
+          render();
+          if (button) button.disabled = false;
+        }, 30);
       });
     }
 
     function fillSample() {
       renderCards([
-        { name:"쓱아", type:"speed", friend:35, training:20, mood:0, specialty:120 },
+        { name:"쓰아아", type:"speed", friend:35, training:20, mood:0, specialty:120 },
         { name:"쓰스틸", type:"speed", friend:25, training:15, mood:40, specialty:100 },
-        { name:"슭샤커", type:"stamina", friend:35, training:15, mood:30, specialty:80 },
+        { name:"슽샤커", type:"stamina", friend:35, training:15, mood:30, specialty:80 },
         { name:"사오어", type:"stamina", friend:30, training:15, mood:40, specialty:65 },
         { name:"능돌프", type:"wisdom", friend:30, training:20, mood:30, specialty:80 },
         { name:"친구 카드", type:"friend", friend:30, training:10, mood:0, specialty:0 },
       ]);
       $("specialtyFormula").value = "refined";
       $("moodState").value = "top";
-      $("pickMode").value = "globalTop100";
+      $("pickMode").value = "boardTop3";
       $("nextRate").value = "95";
       $("restRate").value = "5";
       $("ownedCount").value = "0";
