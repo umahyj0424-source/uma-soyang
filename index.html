@@ -294,6 +294,45 @@
       100% { transform: translateX(285%); }
     }
 
+
+
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-button {
+      border-color: var(--line);
+      background: #fff;
+    }
+
+    .tab-button.active {
+      background: #102400;
+      border-color: #102400;
+      color: #fff;
+    }
+
+    .tab-content { display: none; gap: 16px; }
+    .tab-content.active { display: grid; }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .inline-check input { width: auto; min-height: auto; }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
     @media (max-width: 980px) {
       .grid-3, .grid-4, .cards { grid-template-columns: 1fr 1fr; }
     }
@@ -314,6 +353,12 @@
   </header>
 
   <main class="wrap">
+    <div class="tab-nav">
+      <button type="button" class="tab-button active" data-tab="normalTab">일반 6장 계산</button>
+      <button type="button" class="tab-button" data-tab="haiseikoTab">하이세이코 인도 샘플링</button>
+    </div>
+
+    <div id="normalTab" class="tab-content active">
     <section class="panel">
       <div class="section-head">
         <div>
@@ -496,9 +541,129 @@
         </table>
       </div>
       <div class="note">
-        <b>읽는 법:</b> 조건 보정 상승률은 휴식/다음 훈련/3명 이상 같은 조건의 적용률을 곱한 간이 평균값입니다. 조건 턴 평균 상승률은 그 조건 턴 안에서의 평균값입니다. 우정보너스 계열은 우정훈련이 실제로 포함된 조합에서만 적용되므로, 우정이 없는 조합까지 섞인 평균에서는 25%가 그대로 25%로 보이지 않을 수 있습니다.
+        <b>읽는 법:</b> 조건 보정 상승률은 휴식/다음 훈련/3명 이상 같은 조건의 적용률을 곱한 간이 평균값입니다. 조건 턴 평균 상승률은 그 조건 턴 안에서의 평균값입니다. 우정보너스 소양은 일본 계산식 기준으로 소양별 곱연산 처리합니다. 예: 25%와 22%를 보유하면 1+(25+22)/100=1.47이 아니라 1.25×1.22=1.525로 적용합니다. 우정보너스 계열은 우정훈련이 실제로 포함된 조합에서만 적용되므로, 우정이 없는 조합까지 섞인 평균에서는 25%가 그대로 25%로 보이지 않을 수 있습니다.
       </div>
     </section>
+
+    </div>
+
+    <div id="haiseikoTab" class="tab-content">
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>하이세이코 인도 샘플링 계산</h2>
+            <p class="hint">기존 서포트 6장에 하이세이코 인도의 협력자 5명을 추가해 총 11명의 배치를 샘플링합니다. 친구 게이지 MAX인 대상은 자기 훈련에 고정되고, 협력자는 MAX일 때만 우정훈련을 발생시키는 것으로 계산합니다. 렉 방지를 위해 후보 소양을 나누어 계산하고, 같은 랜덤 시드를 공유해 비교 오차를 줄입니다.</p>
+          </div>
+          <div class="actions">
+            <button id="haiseiCalculateBtn" class="primary">하이세이코 계산하기</button>
+            <button id="haiseiResetBtn">협력자 예시 초기화</button>
+            <span id="haiseiStatus" class="status ready">계산 대기</span>
+            <div id="haiseiProgress" class="progress-wrap" aria-hidden="true"><div class="progress-bar"></div></div>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="field">
+            <label for="haiseiSamples">샘플 수</label>
+            <select id="haiseiSamples">
+              <option value="10000">1만회 - 빠른 비교</option>
+              <option value="50000" selected>5만회 - 기본</option>
+              <option value="100000">10만회 - 정밀</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="haiseiSeed">랜덤 시드</label>
+            <input id="haiseiSeed" type="number" value="12345" step="1" />
+          </div>
+          <div class="field">
+            <label for="haiseiPickMode">훈련 선택 기준</label>
+            <select id="haiseiPickMode">
+              <option value="boardTop3" selected>보드별 상위 3개 평균</option>
+              <option value="boardBest">보드별 상위 1개 평균</option>
+              <option value="average">5개 훈련 단순 평균</option>
+              <option value="top1pct">샘플 상위 1% 평균</option>
+              <option value="top5pct">샘플 상위 5% 평균</option>
+              <option value="top10pct">샘플 상위 10% 평균</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="haiseiLimitRows">표시 개수</label>
+            <select id="haiseiLimitRows">
+              <option value="10">10개</option>
+              <option value="20" selected>20개</option>
+              <option value="999">전체</option>
+            </select>
+          </div>
+        </div>
+        <div class="note">
+          <b>계산 방식:</b> 11명을 직접 전수계산하면 최대 6^11이므로, 여기서는 입력한 샘플 수만큼 확률 배치를 뽑습니다. 샘플링은 시드 고정 방식이라 같은 입력과 같은 시드면 결과가 재현됩니다. 특기율/고유특기율 공식, 컨디션 조건, 보유 소양은 일반 탭의 설정을 그대로 사용합니다.
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>A. 편성 카드 친구 게이지</h2>
+            <p class="hint">일반 탭의 6장 카드 값을 그대로 사용합니다. 체크한 편성 카드는 친구 게이지 MAX로 보고 자기 훈련에 고정합니다. 체크하지 않은 편성 카드는 기존처럼 특기율에 따라 배치되며, 속성과 일치하는 훈련에 있으면 우정훈련으로 취급합니다.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="compact">
+            <thead>
+              <tr><th>#</th><th>카드명</th><th>속성</th><th>친구 게이지 MAX</th></tr>
+            </thead>
+            <tbody id="haiseiCardMaxRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>B. 하이세이코 협력자 5명</h2>
+            <p class="hint">협력자는 기존 서포트처럼 여러 훈련에 배치됩니다. 친구 게이지 MAX가 되면 자기 훈련에 고정되고 우정훈련을 발생시킵니다. 친구 Lv에 따라 협력자 트효/우정보너스와 편성 서포트 카드 보너스를 반영합니다.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="compact">
+            <thead>
+              <tr>
+                <th>#</th><th>협력자 속성</th><th>친구 Lv</th><th>친구 게이지 MAX</th><th>특기율</th><th>고유특기율</th><th>보너스 미리보기</th>
+              </tr>
+            </thead>
+            <tbody id="haiseiHelperRows"></tbody>
+          </table>
+        </div>
+        <p class="small-note">친구 Lv 보너스: Lv1~MAX 기준으로 협력자 트효/우정보너스는 10/15 → 25/20까지 증가합니다. 서포트 카드 보너스는 같은 훈련에 있는 편성 서포트 1명당 트레이닝 효과 보너스로 간이 반영합니다.</p>
+      </section>
+
+      <section class="panel">
+        <h2>C. 하이세이코 인도 현재 평균값</h2>
+        <div class="cards">
+          <div class="metric"><span>샘플 평균 훈련계수</span><strong id="haiseiBaseValue">-</strong></div>
+          <div class="metric"><span>선택 기준</span><strong id="haiseiBestTraining">-</strong></div>
+          <div class="metric"><span>우정훈련 포함률</span><strong id="haiseiFriendChance">-</strong></div>
+          <div class="metric"><span>3명 이상 동시훈련률</span><strong id="haiseiMulti3Chance">-</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>D. 하이세이코 인도 기준 다음 소양 효율 순위</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>순위</th><th>소양</th><th>계열</th><th>효과</th><th>조건 보정 상승률</th><th>조건 턴 평균 상승률</th><th>특이사항</th>
+              </tr>
+            </thead>
+            <tbody id="haiseiRankingRows"></tbody>
+          </table>
+        </div>
+        <div class="note">
+          <b>주의:</b> 샘플링값은 확률 추정치라 1만회에서는 소수점 단위로 흔들릴 수 있습니다. 순위가 근소하면 5만회 또는 10만회로 다시 확인하세요. 우정도 상승량 +2, 힌트, 체력소모 감소, 추가 등장처럼 장기 운영 가치는 아직 직접 훈련계수로 환산하지 않습니다.
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <script>
@@ -514,6 +679,27 @@
       ...TRAININGS,
       { key: "friend", label: "친구카드" },
     ];
+
+
+    const HAISEI_LEVELS = [
+      { key:"1", label:"1", supportTraining:2, helperTraining:10, helperFriend:15 },
+      { key:"2", label:"2", supportTraining:3, helperTraining:12, helperFriend:16 },
+      { key:"3", label:"3", supportTraining:5, helperTraining:14, helperFriend:17 },
+      { key:"4", label:"4", supportTraining:6, helperTraining:16, helperFriend:18 },
+      { key:"5", label:"5", supportTraining:7, helperTraining:18, helperFriend:19 },
+      { key:"6", label:"6", supportTraining:8, helperTraining:20, helperFriend:20 },
+      { key:"7", label:"7", supportTraining:10, helperTraining:22, helperFriend:20 },
+      { key:"8", label:"8", supportTraining:10, helperTraining:24, helperFriend:20 },
+      { key:"max", label:"MAX", supportTraining:10, helperTraining:25, helperFriend:20 },
+    ];
+
+    const HAISEI_DEFAULT_HELPERS = TRAININGS.map(training => ({
+      type: training.key,
+      level: "max",
+      gaugeMax: false,
+      specialty: 0,
+      uniqueSpecialty: 0,
+    }));
 
     const TALENTS = [
       { id:"saint_aura", group:"세인트라이트", star:1, name:"오라", effect:"특기율 증가 30", note:"상시", mods:[{type:"specialty", value:30, gate:"always"}] },
@@ -677,20 +863,41 @@
         mood: 0,
         trainingPerSupport: 0,
         moodPerSupport: 0,
-        friendAxis: 0,
+        friendGroups: [],
         friendPerFriend: 0,
         final: 0,
       };
       for (const id of talentIds) {
         const talent = TALENTS.find(item => item.id === id);
         if (!talent) continue;
+        let friendBase = 0;
+        let friendPerFriend = 0;
         for (const mod of talent.mods) {
           const rate = activeOnly ? (mod.gate === "top" && !isTopMood() ? 0 : mod.gate === "extreme" && !isExtremeMood() ? 0 : 1) : gateRate(mod.gate, context);
           if (rate <= 0) continue;
-          agg[mod.type] += mod.value * rate;
+          if (mod.type === "friendAxis") {
+            friendBase += mod.value * rate;
+          } else if (mod.type === "friendPerFriend") {
+            friendPerFriend += mod.value * rate;
+          } else {
+            agg[mod.type] += mod.value * rate;
+          }
+        }
+        if (friendBase || friendPerFriend) {
+          // 우정보너스는 소양 단위로 곱연산. 단, 같은 소양 안의 기본치+인원비례치는 먼저 합산한다.
+          agg.friendGroups.push({ base: friendBase, perFriend: friendPerFriend });
         }
       }
       return agg;
+    }
+
+    function applyFriendTalentBonuses(friendCoef, agg, friendCount) {
+      if (friendCount <= 0) return friendCoef;
+      for (const group of (agg.friendGroups || [])) {
+        const bonus = (group.base || 0) + (group.perFriend || 0) * friendCount;
+        if (bonus) friendCoef *= 1 + bonus / 100;
+      }
+      return friendCoef;
     }
 
     function computeTraining(cards, trainingKey, agg) {
@@ -724,7 +931,7 @@
           const friendship = card.type !== "friend" && card.type === trainingKey;
           if (friendship) {
             friendCount += 1;
-            friendCoef *= 1 + (card.friend + agg.friendPerFriend) / 100;
+            friendCoef *= 1 + card.friend / 100;
           }
         }
 
@@ -732,7 +939,7 @@
 
         trainingSum += agg.trainingPerSupport * presentCount;
         moodSum += agg.moodPerSupport * presentCount;
-        if (friendCount > 0) friendCoef *= 1 + agg.friendAxis / 100;
+        friendCoef = applyFriendTalentBonuses(friendCoef, agg, friendCount);
 
         const trainingCoef = 1 + trainingSum / 100;
         const moodCoef = 1 + moodBase() * (1 + moodSum / 100);
@@ -767,13 +974,13 @@
         const friendship = card.type !== "friend" && card.type === trainingKey;
         if (friendship) {
           friendCount += 1;
-          friendCoef *= 1 + (card.friend + agg.friendPerFriend) / 100;
+          friendCoef *= 1 + card.friend / 100;
         }
       }
 
       trainingSum += agg.trainingPerSupport * presentCount;
       moodSum += agg.moodPerSupport * presentCount;
-      if (friendCount > 0) friendCoef *= 1 + agg.friendAxis / 100;
+      friendCoef = applyFriendTalentBonuses(friendCoef, agg, friendCount);
 
       const trainingCoef = 1 + trainingSum / 100;
       const moodCoef = 1 + moodBase() * (1 + moodSum / 100);
@@ -950,6 +1157,357 @@
       rows = TRAININGS.map(t => computeTraining(cards, t.key, agg));
       chosen = chooseTraining(rows, cards, agg);
       return { rows, chosen, agg };
+    }
+
+
+    function levelInfo(levelKey) {
+      return HAISEI_LEVELS.find(level => level.key === levelKey) || HAISEI_LEVELS[0];
+    }
+
+    function makeRng(seed) {
+      let state = (Number(seed) || 1) >>> 0;
+      if (state === 0) state = 1;
+      return function rng() {
+        state = (1664525 * state + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+    }
+
+    function pickFromDistribution(distribution, rng) {
+      let r = rng();
+      for (const item of distribution) {
+        r -= item.probability;
+        if (r <= 0) return item.key;
+      }
+      return distribution[distribution.length - 1]?.key || "absent";
+    }
+
+    function renderHaiseiCardMaxRows() {
+      const cards = readCards();
+      const previous = [...document.querySelectorAll(".h-card-max")].map(input => input.checked);
+      $("haiseiCardMaxRows").innerHTML = cards.map((card, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${card.name}</td>
+          <td>${CARD_TYPES.find(type => type.key === card.type)?.label || card.type}</td>
+          <td><label class="inline-check"><input class="h-card-max" type="checkbox" ${previous[index] ? "checked" : ""} /> MAX</label></td>
+        </tr>
+      `).join("");
+    }
+
+    function helperBonusPreview(helper) {
+      const info = levelInfo(helper.level);
+      return `서폿 트효+${info.supportTraining}% / 협력자 트효+${info.helperTraining}% / 우정+${info.helperFriend}%`;
+    }
+
+    function renderHaiseiHelperRows(helpers = HAISEI_DEFAULT_HELPERS) {
+      $("haiseiHelperRows").innerHTML = helpers.map((helper, index) => {
+        const training = TRAININGS[index];
+        const info = levelInfo(helper.level);
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td><span class="pill">${training.label}</span></td>
+            <td>
+              <select class="h-helper-level">
+                ${HAISEI_LEVELS.map(level => `<option value="${level.key}" ${helper.level === level.key ? "selected" : ""}>${level.label}</option>`).join("")}
+              </select>
+            </td>
+            <td><label class="inline-check"><input class="h-helper-max" type="checkbox" ${helper.gaugeMax ? "checked" : ""} /> MAX</label></td>
+            <td><input class="h-helper-specialty" type="number" value="${helper.specialty}" step="1" /></td>
+            <td><input class="h-helper-unique" type="number" value="${helper.uniqueSpecialty}" step="1" /></td>
+            <td class="h-helper-preview">서폿 트효+${info.supportTraining}% / 협력자 트효+${info.helperTraining}% / 우정+${info.helperFriend}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function readHaiseiHelpers() {
+      return [...document.querySelectorAll("#haiseiHelperRows tr")].map((row, index) => ({
+        kind: "helper",
+        name: `${TRAININGS[index].label} 협력자`,
+        type: TRAININGS[index].key,
+        level: row.querySelector(".h-helper-level").value,
+        gaugeMax: row.querySelector(".h-helper-max").checked,
+        specialty: num(row.querySelector(".h-helper-specialty").value),
+        uniqueSpecialty: num(row.querySelector(".h-helper-unique").value),
+      }));
+    }
+
+    function readHaiseiSupportEntities() {
+      const maxFlags = [...document.querySelectorAll(".h-card-max")].map(input => input.checked);
+      return readCards().map((card, index) => ({
+        ...card,
+        kind: "support",
+        gaugeMax: Boolean(maxFlags[index]),
+      }));
+    }
+
+    function haiseiPlacementDistribution(entity, agg) {
+      if (entity.gaugeMax && entity.type !== "friend") return [{ key: entity.type, probability: 1 }];
+      return placementDistribution(entity, agg);
+    }
+
+    function valueForHaiseiTraining(entities, placements, trainingKey, agg) {
+      let presentCount = 0;
+      let supportPresentCount = 0;
+      let friendCount = 0;
+      let trainingSum = agg.training;
+      let moodSum = agg.mood;
+      let friendCoef = 1;
+      let helperSupportBonusSum = 0;
+
+      for (let i = 0; i < entities.length; i += 1) {
+        if (placements[i] !== trainingKey) continue;
+        const entity = entities[i];
+        presentCount += 1;
+
+        if (entity.kind === "helper") {
+          const info = levelInfo(entity.level);
+          trainingSum += info.helperTraining;
+          helperSupportBonusSum += info.supportTraining;
+          if (entity.gaugeMax && entity.type === trainingKey) {
+            friendCount += 1;
+            friendCoef *= 1 + info.helperFriend / 100;
+          }
+          continue;
+        }
+
+        supportPresentCount += 1;
+        trainingSum += entity.training;
+        moodSum += entity.mood;
+
+        const friendship = entity.type !== "friend" && entity.type === trainingKey;
+        if (friendship) {
+          friendCount += 1;
+          friendCoef *= 1 + entity.friend / 100;
+        }
+      }
+
+      trainingSum += helperSupportBonusSum * supportPresentCount;
+      trainingSum += agg.trainingPerSupport * presentCount;
+      moodSum += agg.moodPerSupport * presentCount;
+      friendCoef = applyFriendTalentBonuses(friendCoef, agg, friendCount);
+
+      const trainingCoef = 1 + trainingSum / 100;
+      const moodCoef = 1 + moodBase() * (1 + moodSum / 100);
+      const supportCoef = 1 + 0.05 * presentCount;
+      const finalCoef = 1 + agg.final / 100;
+
+      return {
+        key: trainingKey,
+        value: friendCoef * trainingCoef * moodCoef * supportCoef * finalCoef,
+        presentCount,
+        friendCount,
+      };
+    }
+
+    function scoreHaiseiBoard(entities, placements, agg, mode) {
+      const ranked = TRAININGS
+        .map(training => valueForHaiseiTraining(entities, placements, training.key, agg))
+        .sort((a, b) => b.value - a.value);
+      if (mode === "boardBest") return { rows: [ranked[0]], weightMode: "average" };
+      if (mode === "average") return { rows: ranked, weightMode: "average" };
+      return { rows: ranked.slice(0, 3), weightMode: "average" };
+    }
+
+    function simulateHaiseiWithAgg(entities, agg, sampleCount, seed, mode) {
+      const rng = makeRng(seed);
+      const distributions = entities.map(entity => haiseiPlacementDistribution(entity, agg));
+      const placements = Array(entities.length).fill("absent");
+      const values = [];
+      const winCounts = Object.fromEntries(TRAININGS.map(training => [training.key, 0]));
+      let expected = 0;
+      let avgCount = 0;
+      let friendChance = 0;
+      let multi3Chance = 0;
+      let multi5Chance = 0;
+
+      for (let s = 0; s < sampleCount; s += 1) {
+        for (let i = 0; i < entities.length; i += 1) placements[i] = pickFromDistribution(distributions[i], rng);
+        const scored = scoreHaiseiBoard(entities, placements, agg, mode);
+        const rows = scored.rows;
+        const weight = 1 / rows.length;
+        let sampleValue = 0;
+        for (const row of rows) {
+          expected += weight * row.value;
+          avgCount += weight * row.presentCount;
+          sampleValue += weight * row.value;
+          winCounts[row.key] += weight;
+          if (row.friendCount > 0) friendChance += weight;
+          if (row.presentCount >= 3) multi3Chance += weight;
+          if (row.presentCount >= 5) multi5Chance += weight;
+        }
+        values.push(sampleValue);
+      }
+
+      let finalExpected = expected / sampleCount;
+      if (mode === "top1pct" || mode === "top5pct" || mode === "top10pct") {
+        const rate = mode === "top1pct" ? 0.01 : mode === "top5pct" ? 0.05 : 0.10;
+        values.sort((a, b) => b - a);
+        const limit = Math.max(1, Math.floor(values.length * rate));
+        finalExpected = values.slice(0, limit).reduce((sum, value) => sum + value, 0) / limit;
+      }
+
+      const topKey = Object.entries(winCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "-";
+      return {
+        key: mode,
+        expected: finalExpected,
+        avgCount: avgCount / sampleCount,
+        friendChance: friendChance / sampleCount,
+        multi3Chance: multi3Chance / sampleCount,
+        multi5Chance: multi5Chance / sampleCount,
+        topKey,
+        winCounts: Object.fromEntries(Object.entries(winCounts).map(([key, value]) => [key, value / sampleCount])),
+      };
+    }
+
+    function computeHaisei(talentIds, activeOnly = false, seedContext = null, seedOffset = 0, options = {}) {
+      const sampleCount = Number($("haiseiSamples").value || 50000);
+      const seed = Number($("haiseiSeed").value || 12345) + seedOffset;
+      const mode = $("haiseiPickMode").value;
+      const entities = [...readHaiseiSupportEntities(), ...readHaiseiHelpers()];
+      const zero = seedContext || { friendChance:0, multi3Chance:0, multi5Chance:0 };
+      let agg = aggregateTalents(talentIds, zero, activeOnly);
+      let chosen = simulateHaiseiWithAgg(entities, agg, sampleCount, seed, mode);
+
+      // 후보 소양 비교는 기준 보드의 조건 발생률을 공유하는 단일 패스로 처리해 렉과 랜덤 노이즈를 줄인다.
+      if (options.singlePass && seedContext) return { chosen, agg };
+
+      const context = {
+        friendChance: chosen.friendChance,
+        multi3Chance: chosen.multi3Chance,
+        multi5Chance: chosen.multi5Chance,
+      };
+      agg = aggregateTalents(talentIds, context, activeOnly);
+      chosen = simulateHaiseiWithAgg(entities, agg, sampleCount, seed, mode);
+      return { chosen, agg };
+    }
+
+    function haiseiModeLabel(chosen) {
+      const mode = $("haiseiPickMode").value;
+      const topLabel = TRAININGS.find(t => t.key === chosen.topKey)?.label || "-";
+      if (mode === "boardBest") return `보드별 1위 (${topLabel})`;
+      if (mode === "average") return "5훈련 단순 평균";
+      if (mode === "top1pct") return `샘플 상위 1% 평균 (${topLabel})`;
+      if (mode === "top5pct") return `샘플 상위 5% 평균 (${topLabel})`;
+      if (mode === "top10pct") return `샘플 상위 10% 평균 (${topLabel})`;
+      return `보드별 상위 3개 평균 (${topLabel})`;
+    }
+
+    function sleepFrame() {
+      return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    }
+
+    async function renderHaisei() {
+      renderHaiseiCardMaxRows();
+      const ownedIds = readOwnedIds();
+      setHaiseiLoading(true, "기준값 계산 중...");
+      await sleepFrame();
+
+      const base = computeHaisei(ownedIds, false, null, 0);
+      const chosen = base.chosen;
+      $("haiseiBaseValue").textContent = coef(chosen.expected);
+      $("haiseiBestTraining").textContent = haiseiModeLabel(chosen);
+      $("haiseiFriendChance").textContent = barePct(chosen.friendChance * 100, 1);
+      $("haiseiMulti3Chance").textContent = barePct(chosen.multi3Chance * 100, 1);
+      await sleepFrame();
+
+      const ownedSet = new Set(ownedIds);
+      const targetTalents = TALENTS.filter(talent => !ownedSet.has(talent.id));
+      const candidates = [];
+
+      for (let index = 0; index < targetTalents.length; index += 1) {
+        const talent = targetTalents[index];
+        if (talent.utility || !talent.mods.length) {
+          candidates.push({ talent, adjustedGain: null, activeGain: null });
+        } else {
+          // 같은 시드를 사용해 후보별 무작위 흔들림을 줄이고, 기준 조건률로 단일 패스 계산한다.
+          const adjusted = computeHaisei([...ownedIds, talent.id], false, base.chosen, 0, { singlePass: true });
+          candidates.push({
+            talent,
+            adjustedGain: (adjusted.chosen.expected / chosen.expected - 1) * 100,
+            activeGain: null,
+          });
+        }
+
+        if (index % 2 === 1 || index === targetTalents.length - 1) {
+          setHaiseiLoading(true, `후보 소양 계산 중... ${index + 1}/${targetTalents.length}`);
+          await sleepFrame();
+        }
+      }
+
+      candidates.sort((a, b) => (b.adjustedGain ?? -999999) - (a.adjustedGain ?? -999999));
+
+      const limit = Number($("haiseiLimitRows").value);
+      const displayRows = candidates.slice(0, limit);
+      const baseActive = displayRows.some(row => row.adjustedGain !== null)
+        ? computeHaisei(ownedIds, true, base.chosen, 0, { singlePass: true })
+        : null;
+
+      for (let index = 0; index < displayRows.length; index += 1) {
+        const row = displayRows[index];
+        if (row.adjustedGain !== null && baseActive) {
+          const active = computeHaisei([...ownedIds, row.talent.id], true, base.chosen, 0, { singlePass: true });
+          row.activeGain = (active.chosen.expected / baseActive.chosen.expected - 1) * 100;
+        }
+        if (index % 2 === 1 || index === displayRows.length - 1) {
+          setHaiseiLoading(true, `조건 턴 상승률 계산 중... ${index + 1}/${displayRows.length}`);
+          await sleepFrame();
+        }
+      }
+
+      $("haiseiRankingRows").innerHTML = displayRows.map((row, index) => `
+        <tr class="result-row">
+          <td>${index + 1}</td>
+          <td><b>${row.talent.name}</b><br><span class="pill ${groupPill(row.talent.group)}">${row.talent.group} ★${row.talent.star}</span></td>
+          <td>${notePill(row.talent)}</td>
+          <td>${row.talent.effect}</td>
+          <td class="gain">${row.adjustedGain === null ? "-" : fmtPct(row.adjustedGain, 3)}</td>
+          <td>${row.activeGain === null ? "-" : fmtPct(row.activeGain, 3)}</td>
+          <td class="muted">${row.talent.note}</td>
+        </tr>
+      `).join("");
+    }
+
+    function setHaiseiLoading(active, message = "") {
+      const status = $("haiseiStatus");
+      const progress = $("haiseiProgress");
+      const button = $("haiseiCalculateBtn");
+      if (status) {
+        status.textContent = active ? (message || "샘플링 계산 중...") : "계산 완료";
+        status.classList.toggle("ready", !active);
+        status.classList.toggle("dirty", false);
+      }
+      if (progress) {
+        progress.classList.toggle("active", active);
+        progress.setAttribute("aria-hidden", active ? "false" : "true");
+      }
+      if (button) button.disabled = active;
+    }
+
+    async function runHaiseiCalculation() {
+      try {
+        setHaiseiLoading(true, "샘플링 계산 준비 중...");
+        await sleepFrame();
+        await renderHaisei();
+        setHaiseiLoading(false);
+      } catch (error) {
+        console.error(error);
+        const status = $("haiseiStatus");
+        if (status) {
+          status.textContent = "계산 오류 - 입력값을 확인하세요";
+          status.classList.remove("ready");
+          status.classList.add("dirty");
+        }
+        const progress = $("haiseiProgress");
+        const button = $("haiseiCalculateBtn");
+        if (progress) {
+          progress.classList.remove("active");
+          progress.setAttribute("aria-hidden", "true");
+        }
+        if (button) button.disabled = false;
+      }
     }
 
     function talentOption(talent, selectedId = "") {
@@ -1161,6 +1719,26 @@
       renderOwnedRows();
       fillSample();
 
+      document.querySelectorAll(".tab-button").forEach(button => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".tab-button").forEach(btn => btn.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach(tab => tab.classList.remove("active"));
+          button.classList.add("active");
+          const target = $(button.dataset.tab);
+          if (target) target.classList.add("active");
+          if (button.dataset.tab === "haiseikoTab") renderHaiseiCardMaxRows();
+        });
+      });
+
+      renderHaiseiHelperRows();
+      renderHaiseiCardMaxRows();
+
+      $("haiseiCalculateBtn").addEventListener("click", runHaiseiCalculation);
+      $("haiseiResetBtn").addEventListener("click", () => {
+        renderHaiseiHelperRows(HAISEI_DEFAULT_HELPERS);
+        renderHaiseiCardMaxRows();
+      });
+
       $("calculateBtn").addEventListener("click", runCalculation);
       $("sampleBtn").addEventListener("click", fillSample);
       $("clearTalentsBtn").addEventListener("click", () => {
@@ -1177,6 +1755,11 @@
       });
       document.body.addEventListener("change", event => {
         if (event.target.matches("select")) {
+          if (event.target.classList.contains("h-helper-level")) {
+            const row = event.target.closest("tr");
+            const preview = row?.querySelector(".h-helper-preview");
+            if (preview) preview.textContent = helperBonusPreview({ level: event.target.value });
+          }
           if (event.target.classList.contains("owned-select")) {
             const row = event.target.closest("tr");
             const talent = TALENTS.find(item => item.id === event.target.value);
